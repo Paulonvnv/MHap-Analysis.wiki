@@ -1,19 +1,4 @@
----
-title: "MHap Analysis"
-author: "Neafsey Lab"
-date: "2022-09-27"
-output:
-  word_document:
-    toc: yes
-  html_document:
-    toc: yes
-    number_sections: yes
-    toc_float: yes
-    code_folding: show
-editor_options:
-  markdown:
-    wrap: 72
----
+# Micro-Haplotype (MHap) Analysis 
 
 The purpose of this tutorial is to introduce researchers at the Laboratory of Genomic Epidemiology of Malaria at Harvard university in the analysis of genotyping information generated through amplicon sequencing (also called Microhaplotype genotyping). This tutorial will cover:
 
