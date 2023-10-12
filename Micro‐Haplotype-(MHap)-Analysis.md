@@ -42,7 +42,7 @@ These CIGAR tables are stored in the server of the lab using the following path 
 
 As this structure is maintained across all studies in the lab, we have created a function called `read_cigar_tables` that only requires two arguments: `paths` (name of the folder of the study or the `STUDYNAME`), and `sample_id_pattern` (a pattern string in the IDs of the samples that differentiate them from controls). For this particular example, the path will be `"data/sequencing_data/"` , while the pattern will be `"ID"`. In case all `".tvs"` files are stored in one folder, you can use the argument `files = list_of_files` instead of the argument `paths`, where `list_of_files` is a vector with the names of all files we want to read.
 
-```{'Uploading data sets'}
+```ruby
 cigar_object = read_cigar_tables(paths = "data/sequencing_data/", sample_id_pattern = "ID")
 ```
 
@@ -52,7 +52,7 @@ This function generates a S4 cigar object containing two data.frames, 1) a `ciga
 
 Metadata would come from different sources, sometimes the sample ID incorporates metadata in their coding system, other times metadata can be stored in a different table, having one column specifying the sample ID. In the case of this data set, we will perform the analysis at the level of Municipality and in intervals of three months starting from the first day of collection of samples. Then, to add sampling location, month of collection and other metadata we are going to merge (using the function `left_join()`) our `metadata` table in the `cigar_object` to a metadata table from an external source that contain all the metadata associated with these samples. Thus, we will upload a metadata table from an external source. For this purpose we are going to import the file called `metadata.csv` into our R environment.
 
-```{'Adding Population'}
+```ruby
 # Upload metadata from an external source
 metadata = read.csv('data/metadata.csv')
 
@@ -64,7 +64,7 @@ cigar_object@metadata = left_join(cigar_object@metadata,
 
 Moreover, there are some artifacts that `dada2` pipeline doesn't resolve well like the generation of chimeras (artificial fusion of two different haplotypes during the PCR amplification) in polyclonal samples. That is the case of the alleles `PF3D7_1302900,1G` and `PF3D7_0612900,215A` that are observed in polyclonal infections only. So we are going to proceed to remove both alleles from our `cigar_table`. Additionally, `PvDHFR` locus was amplified in order to detect mixed infections with *Plasmodium vivax*, so we are going to remove this locus too.
 
-```{'Removing artifacts and Pvivax control locus'}
+```ruby
 
 # removing allele PF3D7_1302900,1G----
 # this polymorphism is always present as a minor allele in polygenomic samples, increasing the proportion of polygenomic infections to up to 27%
@@ -81,7 +81,7 @@ cigar_object@cigar_table = cigar_object@cigar_table[,!grepl("PvDHFR", colnames(c
 
 We can use ggplot2 to plot the sample size (number of genotyped samples) by Municipality over time.
 
-```{'Ploting the number of collected samples by Municipality over time'}
+```ruby
 
 # Define the temporal unit of analysis
 dates = sort(unique(cigar_object@metadata$Quarter_of_Collection))
@@ -90,7 +90,7 @@ dates = sort(unique(cigar_object@metadata$Quarter_of_Collection))
 pop_levels = levels(as.factor(cigar_object@metadata$Subnational_level2))
 pop_colors = c("firebrick3", "dodgerblue3", "gold3", "darkseagreen3", "lightsalmon2")
 
-plot_temporal_collection_of_samples = cigar_object@metadata %>%
+cigar_object@metadata %>%
   filter(!is.na(Subnational_level2)) %>% # Remove samples with no geographic information (Controls)
   summarise(nsamples= n(), .by = c(Subnational_level2, Quarter_of_Collection))%>%
   ggplot(aes(x = Quarter_of_Collection, y = nsamples, fill = factor(Subnational_level2,
@@ -104,15 +104,9 @@ plot_temporal_collection_of_samples = cigar_object@metadata %>%
   labs(title = 'Number of Samples collected over time',
        y = "Collected samples by PCD",
        x = "Quarter")+
-  theme(axis.text = element_text(size = 12),
-        axis.text.x = element_text(angle = 25, vjust = 0.5),
-        axis.title = element_text(size = 12),
-        strip.text = element_text(size = 12),
-        legend.position =  "none")+
+  theme(legend.position =  "none")+
   scale_alpha_manual(values = c(1,.6))+
   scale_x_discrete(limits = dates)
-
-plot_temporal_collection_of_samples
 ```
 
 # Performance of the genotyping process
@@ -128,7 +122,7 @@ A first step in analyzing the genotypic data is to measure the performance of th
 For that purpose we are going to use the function `cigar2ampseq`. This function requires 4 arguments. First a `cigar_object` (containing the cigar_table and the metadata). Then `markers`, which is a table with the set of markers and their names (in a column named `amplicon`). This argument is optional, and in case is `NULL`, the name of the amplicons will be extracted from the columns in the `cigar_object`, but information regarding chormosome location and length of the amplicon will be missing. The next arguments are `min_abd` and `min_ratio`, which are the minimum abundance (minimum read count) required to call an allele and the minimum ratio between the minor and major alleles in a polyclonal sample. By default these two arguments are 10 and 0.1 respectively. The last argument is `remove_controls`, by default is `FALSE`, but if change ti `TRUE` the information of the controls will be stored in a separated slot. Thus, this function automatically differentiate between controls and samples of interest, and its output is a `ampseq_object` S4 list with 6 slots: `gt` where the genotype information of the samples of interest is stored in a `ampseq` format;
 the `metadata` of the samples of interest; `controls` with all the information of the controls; `markers` containing the information of the markers such as the chromosome location; and other empty slots required for the next steps such as `loci_performance` and `pop_summary`.
 
-```{"Generating a ampseq object"}
+```ruby
 # (alleles and abundance will be in cells)
 markers = read.csv("reference/Pfal_3D7/markers.csv")
 ampseq = cigar2ampseq(cigar_object, markers = markers, min_abd = 10, min_ratio = .1, remove_controls = T)
@@ -138,7 +132,7 @@ ampseq = cigar2ampseq(cigar_object, markers = markers, min_abd = 10, min_ratio =
 
 Once the data has been converted to the ampseq format, we can explore the read depth coverage by samples and by marker, and make comparisons between treatments, geographic regions or sequencing runs. For that we can use the function `plot_coverage()` which requires two arguments, the `ampseq` object and the `variable` from metadata that we want to use to split the information.
 
-```{'Describing the read depth coverage by run and study site'}
+```ruby
 coverage_by_municipality = plot_coverage(ampseq, variable = "Subnational_level2")
 ```
 
@@ -146,19 +140,19 @@ The output of this function is a list with three plots
 
 1.  A heatmap of the read depth (color intensity) of every marker (x-axis) and every sample (y-axis) by category of the chosen variable (panels)
 
-```
+```ruby
 coverage_by_municipality$plot_read_depth_heatmap
 ```
 
 2.  A Jitter-Violin plot of the read depth (y-axis in log10 scale) of every marker and every sample (dots) by category of the chosen variable (x-axis) 
 
-```
+```ruby
 coverage_by_municipality$plot_read_depth_violin 
 ```
 
 3.  A Jitter-Violin plot of the total read depth (y-axis in log10 scale) of every sample (dots) by category of the chosen variable (x-axis)
 
-```
+```ruby
 coverage_by_municipality$plot_read_depth_violin_by_sample 
 ```
 
@@ -166,13 +160,13 @@ coverage_by_municipality$plot_read_depth_violin_by_sample
 
 We can also use the function `loci_amplification_rate` to measure the proportion of samples that have been amplified by each amplicon marker. This function requires two arguments, the `ampseq_object` and `threshold`, which defines the minimum proportion of samples that a marker should amplify in order to be keep it for further analysis (default 0.65). All markers below this `threshold` will be removed and stored in a different slot in our object.
 
-```{'Filtering loci of low amplification rate'}
+```ruby
 ampseq_filtered = locus_amplification_rate(ampseq, threshold = .65)
 ```
 
 Thus in this data set 113 loci had an amplification rate above 0.65, and 15 loci were discarded. All discarded loci are stored in the slot `discarded_loci` within the `ampseq_object`.
 
-```{'Ploting loci performance', fig.width=7, fig.height=7, fig.cap= '**Figure 2:** Proportion of amplified samples per locus. Top figure shows the distribution of the amplification rate (or proportion of amplified samples) of loci, with the number of loci in the y-axis and the amplification rate in the x-axis. Bottom figure shows the the chromosome location of each locus (chromosomes in y-axis and position in the x-axis) and the gradient color represents its amplification rate.'}
+```ruby
 # Plot Amplification rate per loci ----
 
 ggdraw()+
@@ -192,7 +186,7 @@ ggdraw()+
 
 The next step is to measure the proportion of loci amplified per each sample, also called the amplification rate of the samples. For that purpose we are going to use the function `sample_amplification_rate` that also requires only two arguments, the `ampseq_object` and a `threshold`, which is the minmum proportion of loci that a sample should amplified (by default 0.8).
 
-```{r 'Filtering samples of low amplification rate', fig.width=5, fig.height=5, fig.cap='**Figure 3:** Proportion of amplified loci per sample. The figure shows the distribution of the amplification rate (or proportion of amplified loci) of the samples, with the number of samples in the y-axis and the amplification rate in the x-axis.'}
+```ruby
 
 ampseq_filtered = sample_amplification_rate(ampseq_filtered)
 
@@ -201,7 +195,7 @@ ampseq_filtered@plots$samples_amplification_rate+
                axis.title = element_text(size = 12))
 
 ```
-
+\newpage
 # Molecular surveillance of drug resistance
 
 Surveillance of polymorphisms or allelic variants associated with resistance against antimalarials is of the utmost importance in public health. That is why our panel of markers includes 5 genes (9 markers in total, some genes are genotyped by more than one marker) that have polymorphisms associated with antimalarial resistance. In this section we will identify the different haplotypes of these genes present in our data set, and we will determine the frequency of each haplotype in each study area and in each quarter of the year. For this we will use the function `drug_resistant_haplotypes` which has 7 arguments. The first argument is the `ampseq_object`. The second is a table with the reference alleles for each gene, and the polymorphisms associated with resistance. The structure of this table is as follows:
