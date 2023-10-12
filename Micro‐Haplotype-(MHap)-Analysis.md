@@ -18,7 +18,7 @@ In this tutorial we will use a data set of 1300 samples distributed across 8 seq
 
 Our first step will be to call all required packages and functions in the R environment:
 
-```{r 'Loading required packages and functions'}
+```ruby
 source('functions_and_libraries/amplseq_required_libraries.R')
 source('functions_and_libraries/amplseq_functions.R')
 sourceCpp('functions_and_libraries/hmmloglikelihood.cpp')
